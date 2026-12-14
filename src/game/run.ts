@@ -77,6 +77,8 @@ export type Fx =
   | { k: 'die'; x: number; y: number; kind: string; cause?: DeathCause } // cause: render-only (corpse variant)
   | { k: 'boom'; x: number; y: number; r: number; barrel?: boolean }
   | { k: 'debris'; x: number; y: number }
+  // a tile hit by an event's strike (rendering: the event's own impact, e.g. lava splash, spark burst)
+  | { k: 'evhit'; x: number; y: number; id: string }
   | { k: 'loot'; item: Item; how: 'worn' | 'bag' | 'sold' }
   | { k: 'bolt'; x0: number; y0: number; x1: number; y1: number; col: string }
   // Rein visuelle Fähigkeitseffekte (werden von der Logik nie gelesen)
@@ -1132,6 +1134,7 @@ function evApi(run: Run): EvApi {
       for (const i of hit) {
         const x = i % W, y = (i / W) | 0;
         if (kind === 'rock' || kind === 'hammer') run.fx.push({ k: 'debris', x, y });
+        if (run.ev) run.fx.push({ k: 'evhit', x, y, id: run.ev.id });
         if (kind === 'rock' && FEATURES.destruction && !inVault(run, x, y)) {
           // falling rock leaves rubble and cracks weak walls further
           if (run.tiles[i] === T.FLOOR) run.tiles[i] = T.RUBBLE;

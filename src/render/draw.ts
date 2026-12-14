@@ -1,3 +1,4 @@
+import { drawForgeWarn, forgeHit, forgeAmbient } from './forge';
 import { VW, VH, TS, sprites, masks, tilesets, text, panel, bar, heroLook, figure, BIOMES as FLOOR_COLS } from './gfx';
 import { GLOW } from './sprites';
 import { W, H, T, wallLike, walkable } from '../game/dungeon';
@@ -307,6 +308,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, run: Run, dt: number, tim
         break;
       }
       case 'slide': setDir(Math.sign(f.path[1][0] - f.path[0][0]), Math.sign(f.path[1][1] - f.path[0][1])); sfx('scrape'); slidePhase = 'move'; break;
+      case 'evhit': forgeHit(f.id, f.x, f.y, bits); break;
       case 'debris':
         sfx('crack');
         for (let k = 0; k < 14; k++) {
@@ -515,8 +517,10 @@ export function drawRun(ctx: CanvasRenderingContext2D, run: Run, dt: number, tim
       ctx.fillStyle = `rgba(255,120,120,${(pulse + 0.3).toFixed(3)})`;
       ctx.fillRect(x + 1, y + 1, TS - 2, 1); ctx.fillRect(x + 1, y + TS - 2, TS - 2, 1); ctx.fillRect(x + 1, y + 2, 1, TS - 4); ctx.fillRect(x + TS - 2, y + 2, 1, TS - 4);
     }
+    if (run.ev && run.warn?.length) drawForgeWarn(ctx, run.ev.id, run.warn, run.seen, ox, oy, time, dt, lights, bits);
     if (hw.length) drawHunterMarks(ctx, run, ox, oy, time, lights);
   }
+  if (run.ev) forgeAmbient(run.ev.id, run.p.x, run.p.y, i => !!run.seen[i] && walkable(run.tiles[i]), dt, time, lights, bits);
   // Ziele: Geist, leuchtende Truhe, Altar (eins) oder Kerzen, Pilze, Kühlplatten (mehrere)
   if (run.ev && (run.ev.mark !== undefined || run.ev.marks?.length)) {
     const e = run.ev, look = e.data.look ?? 0, chest = !!e.data.chest;
