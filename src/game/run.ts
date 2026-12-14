@@ -1693,7 +1693,7 @@ function medusaHurt(run: Run, m: Actor) {
 }
 
 // Anzeige oben: Zugzähler und Warnung vor dem nächsten Jäger
-export function hunterInfo(run: Run): { text: string; col: string } | null {
+export function hunterInfo(run: Run): { text: string; col: string; calm?: boolean } | null {
   if (!run.hunt) return null;
   const t = run.floorTurns ?? 0, h = run.hunt;
   if (FEATURES.huntPressure && h.n >= HUNTER.deathFrom) return { text: 'Death hunts you – to the stairs!', col: '#b13e53' };
@@ -1701,7 +1701,7 @@ export function hunterInfo(run: Run): { text: string; col: string } | null {
   if (h.n) return { text: `Next hunter: ${Math.max(0, h.next - t)} turns`, col: '#b13e53' };
   if (t >= HUNTER.first - 10) return { text: `The hunt begins soon ... ${Math.max(0, HUNTER.first - t)}`, col: '#b13e53' };
   if (t >= HUNTER.first - HUNTER.warn) return { text: 'Something is following you ...', col: '#ef7d57' };
-  return { text: `Turns: ${t}`, col: '#566c86' };
+  return { text: `Turns: ${t}`, col: '#566c86', calm: true };
 }
 
 function ignite(run: Run, x: number, y: number, turns = 3) {
