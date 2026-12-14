@@ -30,6 +30,26 @@ export { reducedFx };
 let reduced = reducedFx();
 onFxChange(() => { reduced = reducedFx(); });
 
+// Own death animations for hunters and treasure enemies (the rest use 'fall'); a corpse follows as usual
+const OWN_DUR: Record<string, number> = { echse: 0.8, krake: 0.8, drache: 0.95, medusa: 1.0, tod: 1.0, mimik: 0.6, goblin: 0.55 };
+// Grey stone copy of a sprite (Medusa turns to stone), cached per key
+const stoneCache: Record<string, HTMLCanvasElement> = {};
+function stoneOf(key: string): HTMLCanvasElement | undefined {
+  const src = sprites[key];
+  if (!src) return undefined;
+  if (stoneCache[key]) return stoneCache[key];
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d')!; x.drawImage(src, 0, 0);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  const ramp = [[0x33, 0x3c, 0x57], [0x56, 0x6c, 0x86], [0x94, 0xb0, 0xc2], [0xc9, 0xd4, 0xdc]];
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const l = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, r = ramp[Math.min(3, Math.floor(l * 4))];
+    d[i] = r[0]; d[i + 1] = r[1]; d[i + 2] = r[2];
+  }
+  x.putImageData(im, 0, 0);
+  return (stoneCache[key] = c);
+}
 const KINDS = ['ratte', 'skelett', 'schuetze', 'fledermaus', 'sporling', 'golem', 'glutgeist', 'koenig', 'mutter', 'fuerst'];
 const DECAL_OF: Record<string, string> = {
   ratte: 'blood', skelett: 'bones', schuetze: 'bones_red', fledermaus: 'bat', sporling: 'spores', golem: 'rocks',
@@ -70,7 +90,8 @@ export function onDeath(run: Run, kind: string, x: number, y: number, cause?: De
   if (corpse) causeBurst(key, kind, cause!, x, y);
   if (!KINDS.includes(kind)) {
     if (!corpse) { shatter(`${kind}:f0`, x, y); return 0; }
-    dying.push({ kind, x, y, t: 0, dur: 0.35, key, dir: 1, decal: null, done: false, extra: 0, cause, anim: 'fall' });
+    const own = OWN_DUR[kind] !== undefined && !reduced;
+    dying.push({ kind, x, y, t: 0, dur: own ? OWN_DUR[kind] : 0.35, key, dir: Math.random() < 0.5 ? -1 : 1, decal: null, done: false, extra: 0, cause, anim: own ? kind : 'fall' });
     return MOBS[kind]?.hunter ? (reduced ? 0 : 4) : 0;
   }
   const cx = x * TS + 8, cy = y * TS + 8;
@@ -212,6 +233,69 @@ export function drawDying(ctx: CanvasRenderingContext2D, run: Run, ox: number, o
         ctx.fillStyle = '#ffcd75'; ctx.fillRect(kx - 4, ky, 9, 3); ctx.fillRect(kx - 4, ky - 2, 1, 2); ctx.fillRect(kx, ky - 2, 1, 2); ctx.fillRect(kx + 4, ky - 2, 1, 2);
         ctx.fillStyle = '#b13e53'; ctx.fillRect(kx - 2, ky + 1, 1, 1); ctx.fillRect(kx + 2, ky + 1, 1, 1);
         lights.push({ x: m.x, y: m.y, r: 4 * (1 - f), col: '#9a4fc0', a: 0.8 });
+        break;
+      }
+      case 'echse': { // thrashes, rolls over and goes still
+        const shake = f < 0.6 ? Math.round(Math.sin(m.t * 45) * 2 * (1 - f / 0.6)) : 0;
+        blit(shake, f > 0.6 ? (f - 0.6) * 8 : 0, 1, f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3);
+        if (!m.extra && f > 0.55) { m.extra = 1; burst(cx, cy + 4, 12, ['#b13e53', '#7d2b45', '#6b1d2a'], 20, 60, { up: 20 }); burst(cx, cy + 6, 10, ['#566c86', '#333c57'], 10, 30, { up: 5, g: -10, s: 2, life: 0.8 }); }
+        break;
+      }
+      case 'krake': { // tentacles go limp, it sinks into the floor in a pool of ink
+        const sy = 1 - f * 0.6, w = img.width, h = img.height * sy;
+        ctx.globalAlpha = f < 0.75 ? 1 : 1 - (f - 0.75) / 0.25;
+        ctx.drawImage(img, Math.round(bx - w / 2 + Math.sin(m.t * 20) * (1 - f)), Math.round(by - h + f * 3), w, h);
+        ctx.globalAlpha = 1;
+        if (Math.random() < dt * 25) parts.push({ x: cx + (Math.random() - 0.5) * 14, y: cy + 5, vx: (Math.random() - 0.5) * 20, vy: -10 - Math.random() * 15, col: Math.random() < 0.5 ? '#38b764' : '#1e6b3a', t: 0, life: 0.6, g: 60, s: 2 });
+        break;
+      }
+      case 'drache': { // rears up, a last jet of fire into the air, then crashes down
+        const up = f < 0.4 ? -Math.sin(f / 0.4 * Math.PI / 2) * 4 : -4 + (f - 0.4) / 0.6 * 7;
+        blit(0, up, 1, f < 0.75 ? 1 : 1 - (f - 0.75) / 0.25);
+        const mk = masks[m.key];
+        if (mk && f < 0.4) { ctx.globalCompositeOperation = 'lighter'; blit(0, up, 1, 0.5 * (1 - f / 0.4), mk); ctx.globalCompositeOperation = 'source-over'; }
+        if (f < 0.45 && Math.random() < dt * 60) parts.push({ x: cx + (Math.random() - 0.5) * 4, y: cy - 10, vx: (Math.random() - 0.5) * 24, vy: -60 - Math.random() * 40, col: Math.random() < 0.5 ? '#ef7d57' : '#ffcd75', t: 0, life: 0.5, g: 40, s: 2 });
+        if (!m.extra && f > 0.8) { m.extra = 1; burst(cx, cy + 6, 18, ['#566c86', '#333c57', '#94b0c2'], 20, 60, { up: 10, s: 2, life: 0.7 }); }
+        lights.push({ x: m.x, y: m.y, r: 5 * (1 - f) + 0.5, col: '#ef7d57', a: 0.8 });
+        break;
+      }
+      case 'medusa': { // turns to stone from the feet up, then cracks and crumbles
+        const st = stoneOf(m.key), w = img.width, h = img.height, x0 = Math.round(bx - w / 2), y0 = Math.round(by - h);
+        if (f < 0.75) {
+          const line = Math.round(h * (1 - Math.min(1, f / 0.5)));
+          ctx.drawImage(img, 0, 0, w, line, x0, y0, w, line);
+          if (st) ctx.drawImage(st, 0, line, w, h - line, x0, y0 + line, w, h - line);
+          if (f > 0.5) {
+            ctx.fillStyle = '#1a1c2c';
+            const n = Math.floor((f - 0.5) * 40);
+            for (let k = 0; k < n; k++) ctx.fillRect(x0 + 2 + ((k * 5) % (w - 4)), y0 + 2 + ((k * 7) % (h - 4)), 1, 2);
+          }
+        } else if (!m.extra) {
+          m.extra = 1;
+          burst(cx, cy, 18, ['#566c86', '#94b0c2', '#333c57', '#c9d4dc'], 30, 90, { up: 40, s: 2, life: 0.7 });
+          burst(cx, cy + 5, 12, ['#94b0c2', '#566c86'], 5, 20, { up: 8, g: -20, s: 2, life: 1 });
+        }
+        break;
+      }
+      case 'tod': { // the robe falls apart into ash that drifts up; the scythe drops and clatters
+        blit(0, f * 4, 1, 1 - f);
+        if (Math.random() < dt * 50 * (1 - f)) parts.push({ x: cx + (Math.random() - 0.5) * 14, y: cy - Math.random() * 18, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 20, col: Math.random() < 0.6 ? '#0d0e17' : '#5d275d', t: 0, life: 1.1, g: -8, s: 2 });
+        const sf = Math.min(1, f / 0.6), sx = Math.round(bx + m.dir * (6 + sf * 4)), sy = Math.round(by - 20 + sf * sf * 18);
+        ctx.fillStyle = '#8a5a3a'; for (let k = 0; k < 12; k++) ctx.fillRect(sx + Math.round(-m.dir * k * sf * 0.9), sy + Math.round(k * (1 - sf * 0.9)), 1, 1);
+        ctx.fillStyle = '#c9d4dc'; ctx.fillRect(sx - (m.dir < 0 ? 5 : 0), sy - 1, 6, 1); ctx.fillRect(sx + m.dir * 5, sy, 1, 2);
+        if (!m.extra && f > 0.6) { m.extra = 1; burst(sx, by - 2, 6, ['#c9d4dc', '#94b0c2'], 20, 50, { up: 30, s: 1, life: 0.4 }); }
+        lights.push({ x: m.x, y: m.y, r: 2.5 * (1 - f) + 0.3, col: '#d08cff', a: 0.7 });
+        break;
+      }
+      case 'mimik': { // the lid snaps shut once more, then the chest bursts and coins fly
+        blit(Math.round(Math.sin(m.t * 60) * (f < 0.5 ? 1 : 0)), 0, 1 + (f < 0.5 ? 0 : (f - 0.5) * 0.3), f < 0.5 ? 1 : 1 - (f - 0.5) / 0.5);
+        if (!m.extra && f > 0.5) { m.extra = 1; burst(cx, cy, 14, ['#ffcd75', '#c98a3a'], 30, 90, { up: 60, s: 2, life: 0.7 }); burst(cx, cy, 10, ['#8a5a3a', '#5a3a28'], 30, 70, { up: 30, s: 2, life: 0.6 }); }
+        break;
+      }
+      case 'goblin': { // spins and spills its sack of gold
+        blit(0, -Math.sin(f * Math.PI) * 5, 1, 1 - f);
+        if (!m.extra && f > 0.3) { m.extra = 1; burst(cx, cy, 16, ['#ffcd75', '#c98a3a', '#f4f4f4'], 30, 100, { up: 70, s: 2, life: 0.8 }); }
+        lights.push({ x: m.x, y: m.y, r: 2 * (1 - f), col: '#ffcd75', a: 0.6 });
         break;
       }
       case 'fuerst': { // Feuerexplosion, glühende Risse erlöschen
