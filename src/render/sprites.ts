@@ -1007,7 +1007,35 @@ ATTACK.glutgeist = { f: [
   '.....ooyyoo.....',
   '.......oo.......',
 ] };
-ATTACK.ratte.s = flip(ATTACK.ratte.f!); // Grundbild der Ratte ist die Seitenansicht
+ATTACK.ratte.s = flip(ATTACK.ratte.f!);
+// Mimic: the lid flies open – teeth, red maw and tongue (the side view is derived)
+ATTACK.mimik = { f: [
+  '..nnnnnnnnnnnn..',
+  '.nnYnnnnnnnnYnn.',
+  '.nNYNNNNNNNNYNn.',
+  '.wkwkwkwkwkwkwk.',
+  '.kkkkkkkkkkkkkk.',
+  '.kRRRRRRRRRRRRk.',
+  '.kRRRrrrrrrRRRk.',
+  '.kRRrrrrrrrrRRk.',
+  '.kkRRRrrRRRRkkk.',
+  '.kwkwkwkwkwkwkw.',
+  '.yyyyyyyyyyyyyy.',
+  '.nnYnnnyynnnYnn.',
+  '.nnYnnykkynnYnn.',
+  '.nnYnnnyynnnYnn.',
+  '.NNYNNNNNNNNYNN.',
+  '..N..........N..',
+] };
+// Hunters: in the attack frame the eyes flare up (rows of the head, old colour -> new colour; front and side)
+export const ATTACK_EYES: Record<string, { rows: [number, number]; cols: [number, number]; map: Record<string, string> }> = {
+  echse: { rows: [4, 6], cols: [8, 24], map: { y: 'w', o: 'y' } },
+  krake: { rows: [6, 9], cols: [6, 18], map: { y: 'w', r: 'o' } },
+  drache: { rows: [8, 10], cols: [10, 22], map: { y: 'w', o: 'y' } },
+  medusa: { rows: [9, 10], cols: [9, 19], map: { y: 'w', Y: 'y' } },
+  tod: { rows: [10, 13], cols: [12, 22], map: { P: 'w', p: 'P' } },
+};
+ // Grundbild der Ratte ist die Seitenansicht
 ATTACK.fledermaus.s = ATTACK.fledermaus.f;
 ATTACK.schuetze = { f: [
   '.....eeeeee..n..',

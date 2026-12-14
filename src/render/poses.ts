@@ -1,6 +1,6 @@
 // Zusatzbilder der Figuren (Phase 2): Angriff, Zauber, Tod.
 // Alle Posen entstehen beim Backen aus den Grundmatrizen; nur Darstellung.
-import { WEAPON_ART, ATTACK } from './sprites';
+import { WEAPON_ART, ATTACK, ATTACK_EYES } from './sprites';
 
 type Grid = string[][];
 const toGrid = (rows: string[]): Grid => rows.map(r => r.split(''));
@@ -110,7 +110,13 @@ function deathFrames(rows: string[], front: string[]): string[][] {
 function mobAttack(name: string, v: string, rows: string[]): string[] {
   const hand = ATTACK[name]?.[v as 'f' | 's' | 'b'];
   if (hand) return toRows(pad(hand));
-  return toRows(v === 's' ? lean(pad(rows), 1) : crouch(pad(rows), 1));
+  const g = v === 's' ? lean(pad(rows), 1) : crouch(pad(rows), 1), eyes = ATTACK_EYES[name];
+  // crouch moved the head down by one row; the eye rows follow it
+  // (front view only: the side view's head sits elsewhere; columns are sprite columns, the pose is padded)
+  if (eyes && v === 'f') for (let y = eyes.rows[0] + 1; y <= eyes.rows[1] + 1 && y < g.length; y++) {
+    for (let x = eyes.cols[0] + POSE_PAD; x <= eyes.cols[1] + POSE_PAD && x < g[y].length; x++) g[y][x] = eyes.map[g[y][x]] ?? g[y][x];
+  }
+  return toRows(g);
 }
 
 export const HEROES = new Set(['krieger', 'magier', 'waldlaeufer']);
