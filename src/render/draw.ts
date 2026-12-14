@@ -685,7 +685,14 @@ export function drawRun(ctx: CanvasRenderingContext2D, run: Run, dt: number, tim
       for (let n = aura ? 3 : 1; n > 0; n--) if (Math.random() < dt * 9) bits.push({ x: (q.x * TS) + (aura ? -4 + Math.random() * 24 : 4 + Math.random() * 8), y: q.y * TS + (aura ? -8 + Math.random() * 20 : 2 + Math.random() * 6), vx: (Math.random() - 0.5) * 10, vy: -18 - Math.random() * 14, col: Math.random() < 0.5 ? '#ffcd75' : '#ef7d57', t: 0, g: -10 });
     }
     if (a === p && p.gear[2] && v === 'f') { ctx.fillStyle = RARITY_COL[p.gear[2].rar]; ctx.fillRect(dx + 7, dy + 9, 2, 1); ctx.fillRect(dx + 7, dy + 10, 2, 1); }
-    if (a.ev && a !== p) {
+    if (a.wanted) {
+      // Bounty target: a bobbing red skull over the head and a faint red light, readable from afar
+      const sy = dy - 9 + Math.round(Math.sin(time * 4 + a.id) * 1);
+      ctx.fillStyle = '#1a1c2c'; ctx.fillRect(dx + 4, sy - 1, 8, 8);
+      ctx.fillStyle = '#b13e53'; ctx.fillRect(dx + 5, sy, 6, 4); ctx.fillRect(dx + 6, sy + 4, 4, 2);
+      ctx.fillStyle = '#1a1c2c'; ctx.fillRect(dx + 6, sy + 1, 1, 2); ctx.fillRect(dx + 9, sy + 1, 1, 2); ctx.fillRect(dx + 7, sy + 5, 1, 1); ctx.fillRect(dx + 8, sy + 4, 1, 1);
+      lights.push({ x: q.x, y: q.y, r: 1.6 + 0.2 * Math.sin(time * 4), col: '#b13e53', a: 0.6 });
+    } else if (a.ev && a !== p) {
       // Ereignisgegner: kleines Ausrufezeichen über dem Kopf
       ctx.fillStyle = '#ffcd75'; ctx.fillRect(dx + 7, dy - 6, 2, 3); ctx.fillRect(dx + 7, dy - 2, 2, 1);
     }

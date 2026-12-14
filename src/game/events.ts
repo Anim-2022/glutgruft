@@ -23,7 +23,7 @@ export interface EvState {
 // Geplant für die Ebene: Raumereignisse warten auf das Betreten ihres Raums
 export interface EvPlan { id: string; room?: number; }
 
-export interface EvActor { id: number; x: number; y: number; hp: number; maxHp: number; atk: number; def: number; name: string; xp: number; st: Record<string, number>; awake: boolean; }
+export interface EvActor { id: number; x: number; y: number; hp: number; maxHp: number; atk: number; def: number; name: string; xp: number; st: Record<string, number>; awake: boolean; wanted?: boolean; }
 
 export interface EvApi {
   floor: number; turn: number;
@@ -241,7 +241,7 @@ export const EVENTS: EvDef[] = [
       const s = a.near(10, 40);
       if (!s) return false;
       const m = a.spawn(e, a.table()[a.int(0, a.table().length - 1)], s[0], s[1]);
-      m.name = `Wanted: ${m.name}`;
+      m.name = `Wanted: ${m.name}`; m.wanted = true;
       m.maxHp = m.hp = Math.round(m.hp * 1.8); m.atk += 2; m.awake = false;
       return true;
     },

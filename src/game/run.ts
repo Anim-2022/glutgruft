@@ -13,6 +13,7 @@ export interface Actor {
   xp: number; cd: number; awake: boolean; boss?: boolean; arena?: boolean; elite?: boolean;
   f?: [number, number]; // Blickrichtung
   ev?: boolean;          // gehört zu einem laufenden Ereignis
+  wanted?: boolean;      // target of the Bounty event (drawn with a skull marker)
   zone?: number[]; zk?: string; // Jäger: angekündigter Angriff (Felder, Art) – trifft im nächsten Zug
 }
 
