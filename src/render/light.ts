@@ -19,6 +19,7 @@ export const CELL = 2;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const LEVELS = 10;
 const WALL_MIN = 0.42; // Wände im Sichtfeld bleiben auch fern vom Licht erkennbar
+const FLOOR_MIN = 0.2; // visible floor far from any light stays readable too (dimmer than walls)
 const GLOW_MAX = 72; // Obergrenze des Farblichts je Kanal: dicht an der Flamme brennt nichts aus
 const GLOW_K = 0.2, GLOW_K_SOFT = 0.13, BLOOM = 0.3; // Stärke des Farblichts (kräftige / schwache Quellen) und des Nachglühens
 
@@ -218,6 +219,7 @@ export function applyLight(ctx: CanvasRenderingContext2D, view: LightView, light
       if (own) {
         let l = lum[i];
         if (wallLike(tiles[ti])) l = 1 - (1 - l) * (1 - WALL_MIN);
+        else l = 1 - (1 - l) * (1 - FLOOR_MIN);
         const lit = DARK * (1 - l);
         // walls keep their own lighting; floor fades into memory toward unseen neighbours
         const mix = opq[ti] || vw >= 0.999 ? lit : lit * vw + mem;
