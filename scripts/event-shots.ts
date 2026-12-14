@@ -39,6 +39,12 @@ console.log(await scene(11, 'krieger', 4, 'hinterhalt'));
 await page.waitForTimeout(700);
 await shot('hinterhalt-banner');
 
+// Bounty: the wanted enemy next to the hero, with its skull marker
+console.log(await scene(7, 'krieger', 5, 'kopfgeld'));
+await page.evaluate(() => { const r = (window as any).__g.run, m = r.mobs.find((x: any) => x.wanted); if (m) { m.x = r.p.x + 2; m.y = r.p.y; r.tiles[m.y * 64 + m.x] = 1; r.seen[m.y * 64 + m.x] = 1; } });
+await page.waitForTimeout(3600);
+await shot('kopfgeld');
+
 console.log(await scene(5, 'magier', 3, 'fallenkammer'));
 await page.waitForTimeout(3600);
 await shot('fallenkammer');
