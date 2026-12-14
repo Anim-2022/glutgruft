@@ -4,6 +4,8 @@
 import { TS } from './gfx';
 import type { Light } from './light';
 import { W } from '../game/dungeon';
+import { reducedFx } from './fxopts';
+// Minimum effects: telegraphs stay (they are game information), particles and extra glow go
 
 export type Bit = { x: number; y: number; vx: number; vy: number; col: string; t: number; g?: number; fy?: number };
 const EMBER = ['#ef7d57', '#ffcd75', '#b13e53'];
@@ -27,7 +29,7 @@ export function drawForgeWarn(ctx: CanvasRenderingContext2D, id: string, tiles: 
           cy = Math.max(3, Math.min(12, cy + (((h >>> k) & 3) - 1.5 > 0 ? 1 : -1)));
         }
         ctx.globalAlpha = 1;
-        if (Math.random() < dt * 3) bits.push({ x: tx * TS + 2 + Math.random() * 12, y: ty * TS + 9, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 10, col: EMBER[(Math.random() * 3) | 0], t: 0, g: -8 });
+        if (!reducedFx() && Math.random() < dt * 3) bits.push({ x: tx * TS + 2 + Math.random() * 12, y: ty * TS + 9, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 10, col: EMBER[(Math.random() * 3) | 0], t: 0, g: -8 });
         lights.push({ x: tx, y: ty, r: 0.9, col: '#ef7d57', a: 0.5 });
         break;
       }
@@ -66,6 +68,7 @@ export function drawForgeWarn(ctx: CanvasRenderingContext2D, id: string, tiles: 
 
 // The strike itself, per tile
 export function forgeHit(id: string, tx: number, ty: number, bits: Bit[]) {
+  if (reducedFx()) return;
   const cx = tx * TS + 8, cy = ty * TS + 8;
   const burst = (n: number, cols: string[], v0: number, v1: number, up: number, g?: number) => {
     for (let k = 0; k < n; k++) {
@@ -83,7 +86,7 @@ export function forgeHit(id: string, tx: number, ty: number, bits: Bit[]) {
 
 // Ember vein: the floor around the hero glows and gives off heat (embers rise from random floor tiles)
 export function forgeAmbient(id: string, px: number, py: number, walk: (i: number) => boolean, dt: number, time: number, lights: Light[], bits: Bit[]) {
-  if (id !== 'glutader') return;
+  if (id !== 'glutader' || reducedFx()) return;
   for (let n = 0; n < 3; n++) if (Math.random() < dt * 6) {
     const x = px + Math.round((Math.random() - 0.5) * 10), y = py + Math.round((Math.random() - 0.5) * 8);
     if (!walk(y * W + x)) continue;
