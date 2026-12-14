@@ -3,7 +3,7 @@
 // die Spielart der Spur über einen Hash aus Feld und Art – sie flimmert nicht.
 import { TS, sprites, masks } from './gfx';
 import type { Run, DeathCause } from '../game/run';
-import { corpseCanvas, corpseVariant, materialOf } from './corpses';
+import { corpseCanvas, corpseVariant, materialOf, poolCanvas, poolColors } from './corpses';
 import { W, H, wallLike } from '../game/dungeon';
 import { MOBS } from '../game/content';
 
@@ -19,6 +19,10 @@ const decals: Decal[] = [];
 let decalFloor = -1;
 export const MAX_DECALS = 40;
 const DECAL_FADE = 0.6, EMBER_T = 3;
+// Old corpses settle back: after OLD_T seconds they dim to OLD_A over OLD_FADE seconds, so fresh kills stand out
+const OLD_T = 40, OLD_FADE = 6, OLD_A = 0.7;
+// The pool under a corpse spreads during its first POOL_T seconds
+const POOL_T = 1.2;
 
 // „Effekte verringern“ (Phase 3, Punkt 5): Blut wird zu dunklen Flecken, keine Spritzer, kein Wackeln
 import { reducedFx, onFxChange } from './fxopts';
@@ -259,7 +263,11 @@ function drawCorpse(ctx: CanvasRenderingContext2D, run: Run, d: Decal, ox: numbe
   const gx = d.x * TS + 8 - (ci.gw >> 1), gy = c.vert ? d.y * TS + 8 - (ci.gh >> 1) : d.y * TS + TS + 2 - ci.gh;
   const room = corpseRoom(run, d.x, d.y), w = ci.img.width, h = ci.img.height;
   const px = fitSpan(gx + ci.x, w, room.x0, room.x1), py = fitSpan(gy + ci.y, h, room.y0, room.y1);
-  const a = d.fade ? 1 - d.fade / DECAL_FADE : Math.min(1, d.age * 6);
+  const a = (d.fade ? 1 - d.fade / DECAL_FADE : Math.min(1, d.age * 6)) * (1 - (1 - OLD_A) * Math.min(1, Math.max(0, d.age - OLD_T) / OLD_FADE));
+  // pool under the body: a little wider than it, flat, centred on its lower half; spreads in POOL_T
+  const grow = reduced ? 1 : Math.min(1, d.age / POOL_T), pw = Math.max(6, Math.round((w + 3) * (0.55 + 0.45 * grow))) & ~1;
+  const ph = Math.max(3, Math.min(Math.round(pw * 0.45), h + 2));
+  const pool = poolCanvas(c.kind, c.cause, pw, ph, c.v);
   ctx.save();
   ctx.beginPath();
   // floor tiles under the picture (walls cut it off)
@@ -267,6 +275,10 @@ function drawCorpse(ctx: CanvasRenderingContext2D, run: Run, d: Decal, ox: numbe
     if (!wallAt(run, tx, ty)) ctx.rect(tx * TS + ox, ty * TS + oy, TS, TS);
   }
   ctx.clip();
+  if (pool) {
+    ctx.globalAlpha = a * poolColors(c.kind, c.cause)![2];
+    ctx.drawImage(pool, Math.round(px + w / 2 - pw / 2) + ox, Math.round(py + h - ph * 0.7) + oy);
+  }
   ctx.globalAlpha = a;
   ctx.drawImage(ci.img, px + ox, py + oy);
   ctx.restore();

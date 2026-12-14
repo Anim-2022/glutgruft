@@ -14,7 +14,7 @@ const MATS: Record<string, Mat> = {
   skelett: 'bone', schuetze: 'bone', koenig: 'bone',
   golem: 'stone', fuerst: 'stone', mimik: 'stone',
   glutgeist: 'spirit', irrlicht: 'spirit', schatten_k: 'spirit', schatten_m: 'spirit', schatten_w: 'spirit', tod: 'spirit',
-  sporling: 'slime', riesenpilz: 'slime', mutter: 'slime', ei: 'slime',
+  sporling: 'slime', riesenpilz: 'slime', mutter: 'slime', ei: 'slime', krake: 'slime',
 };
 export const materialOf = (kind: string): Mat => MATS[kind] ?? 'flesh';
 
@@ -390,3 +390,44 @@ export function corpseCanvas(img: HTMLCanvasElement | undefined, kind: string, c
   return c;
 }
 export const corpseCacheSize = () => cache.size;
+
+// --- pool under a corpse: blood, goo, ash, frost or dust ---
+// A flat, slightly ragged ellipse that lies under the body. It gives the corpse a backdrop of its own,
+// so dark corpses (charred, poisoned, small animals) still read on a dark floor. Two colours per pool:
+// the base and a few lighter specks; seeded per variant, cached like the corpse itself.
+export function poolColors(kind: string, cause: DeathCause): [string, string, number] | null {
+  const mat = materialOf(kind);
+  switch (cause) {
+    case 'fire': return [C.d, C.g, 0.55]; // pale ash, so the black body stands out
+    case 'blast': return [C.D, C.d, 0.8];
+    case 'frost': return [C.b, C.s, 0.55];
+    case 'poison': return [C.F, C.G, 0.7];
+    case 'magic': return [C.p, C.v, 0.6];
+    default:
+      if (mat === 'flesh') return [C.R, C.e, 0.85];
+      if (mat === 'slime') return [C.F, C.G, 0.8];
+      if (mat === 'spirit') return null;
+      return [C.D, C.d, 0.6]; // bone, stone: dust
+  }
+}
+const poolCache = new Map<string, HTMLCanvasElement | null>();
+export function poolGrid(w: number, h: number, base: string, speck: string, v: number): Grid {
+  const g = blank(w, h), rnd = seeded(v * 7919 + w * 31 + h), cx = (w - 1) / 2, cy = (h - 1) / 2;
+  const rx = w / 2, ry = h / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+    // ragged edge: the outer ring is kept only in part
+    if (q > 1 || (q > 0.7 && rnd() < 0.45)) continue;
+    g[y][x] = q < 0.45 && rnd() < 0.18 ? speck : base;
+  }
+  return g;
+}
+export function poolCanvas(kind: string, cause: DeathCause, w: number, h: number, v: number): HTMLCanvasElement | null {
+  const key = `${kind}|${cause}|${w}|${h}|${v}`;
+  let c = poolCache.get(key);
+  if (c !== undefined) return c;
+  const pc = poolColors(kind, cause);
+  c = pc ? gridToCanvas(poolGrid(w, h, pc[0], pc[1], v)) : null;
+  poolCache.set(key, c);
+  return c;
+}
