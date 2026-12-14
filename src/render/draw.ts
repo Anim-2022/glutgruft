@@ -940,9 +940,11 @@ export function drawRun(ctx: CanvasRenderingContext2D, run: Run, dt: number, tim
     else {
       const a = Math.min(1, banner.t * 5, (3.2 - banner.t) * 2), sub = banner.sub, w = Math.max(banner.title.length * 12, sub.length * 6) + 28;
       ctx.globalAlpha = a;
-      panel(ctx, VW / 2 - w / 2, 78, w, 44, banner.col);
-      text(ctx, banner.title, VW / 2, 84, banner.col, 16, 'center');
-      text(ctx, banner.sub, VW / 2, 106, '#f4f4f4', 8, 'center');
+      // below the goal and hunter lines, never on top of them; compact so it hides little of the room
+      const by = topStack + 2;
+      panel(ctx, VW / 2 - w / 2, by, w, 36, banner.col, 'rgba(13,14,23,0.78)');
+      text(ctx, banner.title, VW / 2, by + 4, banner.col, 16, 'center');
+      text(ctx, banner.sub, VW / 2, by + 24, '#f4f4f4', 8, 'center');
       ctx.globalAlpha = 1;
     }
   }
@@ -1095,11 +1097,14 @@ function hud(ctx: CanvasRenderingContext2D, run: Run, time: number) {
   }
 
   // Hunters: turn counter and warning at the top centre, under the goal line (never under the minimap)
+  // (the plain grey turn count is left out while a goal line is shown: it only crowds the top centre)
   const hi = hunterInfo(run);
-  if (hi) {
-    const hy = goalLine ? 72 : 56, hw = hi.text.length * 6 + 12;
+  topStack = goalLine ? 72 : 56;
+  if (hi && !(goalLine && hi.calm)) {
+    const hy = topStack, hw = hi.text.length * 6 + 12;
     ctx.fillStyle = 'rgba(8,9,15,0.6)'; ctx.fillRect(VW / 2 - hw / 2, hy, hw, 14);
     text(ctx, hi.text, VW / 2, hy + 3, hi.col, 8, 'center');
+    topStack = hy + 16;
   }
 
   // Ebene und Vorräte: eine Zeile oben rechts
@@ -1200,6 +1205,7 @@ function hud(ctx: CanvasRenderingContext2D, run: Run, time: number) {
 // ---- Gegenstände ----
 let loot: { item: Item; how: 'worn' | 'bag' | 'sold'; t: number } | null = null;
 let banner: { title: string; sub: string; col: string; t: number } | null = null;
+let topStack = 56; // lowest y of the goal / hunter lines at the top centre (set by hud)
 // Platz des zuletzt gefundenen Stücks im Rucksack, solange die Fundkarte sichtbar ist
 export const lootIndex = (run: Run) => loot && loot.how === 'bag' ? run.p.bag.indexOf(loot.item) : -1;
 export const lootDone = () => { if (loot) { loot.how = 'worn'; loot.t = Math.max(loot.t, 4.5); } };
